@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Copy boot.py and pico_wifi_ota/ into any MicroPython project's Pico sync folder.
+# Build pico_wifi_ota (.py -> .mpy) in its own directory and stage the compiled
+# binaries into a consuming project's pico/lib/ directory (+ boot.py).
 # Usage: ./install.sh /path/to/your-project/pico
 set -euo pipefail
 
@@ -10,10 +11,6 @@ if [ $# -lt 1 ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET="$1"
+TARGET="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 
-mkdir -p "$TARGET/pico_wifi_ota"
-cp "$SCRIPT_DIR/boot.py" "$TARGET/boot.py"
-cp "$SCRIPT_DIR/pico_wifi_ota/"*.py "$TARGET/pico_wifi_ota/"
-
-echo "Installed boot.py and pico_wifi_ota/ into: $TARGET"
+make -C "$SCRIPT_DIR" stage TARGET="$TARGET"

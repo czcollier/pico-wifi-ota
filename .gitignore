@@ -1,5 +1,7 @@
 __pycache__/
 *.pyc
+.venv/
+dist/
 .DS_Store
 wifi.json
 ota_state.json
