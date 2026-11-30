@@ -1,0 +1,41 @@
+// Reference Cloud Firestore Security Rules snippet for `deviceFirmware/{deviceToken}`.
+// Drop this inside your `match /databases/{database}/documents { ... }` block.
+//
+// Security model:
+// - Pico W / Pico 2 W reads its own single doc via unauthenticated HTTPS REST GET using
+//   a high-entropy capability token (>= 24 chars). `list` is strictly denied.
+// - Only the authenticated Firebase user (`ownerUid`) can create or update firmware docs.
+
+function isSignedIn() {
+  return request.auth != null;
+}
+
+function isValidDeviceToken(token) {
+  return token is string && token.size() >= 24 && token.size() <= 128;
+}
+
+function isValidFirmwareDoc(data) {
+  return data.keys().hasOnly(['ownerUid', 'version', 'sha256', 'filename', 'code', 'updatedAt'])
+    && data.ownerUid is string
+    && data.ownerUid == request.auth.uid
+    && data.version is int && data.version >= 1
+    && data.sha256 is string && data.sha256.matches('^[0-9a-f]{64}$')
+    && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 64
+    && data.code is string && data.code.size() >= 1 && data.code.size() <= 262144
+    && data.updatedAt is int && data.updatedAt > 0;
+}
+
+match /deviceFirmware/{deviceToken} {
+  allow get: if isValidDeviceToken(deviceToken);
+  allow list: if false;
+  allow create: if isSignedIn()
+    && isValidDeviceToken(deviceToken)
+    && isValidFirmwareDoc(request.resource.data);
+  allow update: if isSignedIn()
+    && isValidDeviceToken(deviceToken)
+    && resource.data.ownerUid == request.auth.uid
+    && request.resource.data.ownerUid == resource.data.ownerUid
+    && isValidFirmwareDoc(request.resource.data);
+  allow delete: if isSignedIn()
+    && resource.data.ownerUid == request.auth.uid;
+}

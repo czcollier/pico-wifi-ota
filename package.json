@@ -1,0 +1,10 @@
+{
+  "urls": [
+    ["boot.py", "github:YOUR_GITHUB_USER/pico-wifi-ota/boot.py"],
+    ["pico_wifi_ota/__init__.py", "github:YOUR_GITHUB_USER/pico-wifi-ota/pico_wifi_ota/__init__.py"],
+    ["pico_wifi_ota/wifi_portal.py", "github:YOUR_GITHUB_USER/pico-wifi-ota/pico_wifi_ota/wifi_portal.py"],
+    ["pico_wifi_ota/ota.py", "github:YOUR_GITHUB_USER/pico-wifi-ota/pico_wifi_ota/ota.py"],
+    ["pico_wifi_ota/status_ui.py", "github:YOUR_GITHUB_USER/pico-wifi-ota/pico_wifi_ota/status_ui.py"]
+  ],
+  "version": "1.0.0"
+}
