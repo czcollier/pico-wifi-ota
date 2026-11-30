@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Compile pico_wifi_ota/*.py -> dist/pico_wifi_ota/*.mpy via mpy-cross and optionally stage."""
+"""Desktop build/stage CLI for pico-wifi-ota (`pico-wifi-ota build` / `pico-wifi-ota stage <dir>`)."""
 
 import argparse
 from pathlib import Path
@@ -15,7 +14,7 @@ DIST_DIR = ROOT / "dist"
 def build() -> None:
     mpy_cross = shutil.which("mpy-cross")
     if not mpy_cross:
-        sys.exit("Error: mpy-cross not found. Run via `uv run python tools/build.py`.")
+        sys.exit("Error: mpy-cross not found in active environment.")
 
     out_pkg = DIST_DIR / "pico_wifi_ota"
     out_pkg.mkdir(parents=True, exist_ok=True)
@@ -58,7 +57,3 @@ def main() -> None:
         build()
     elif args.cmd == "stage":
         stage(args.target)
-
-
-if __name__ == "__main__":
-    main()

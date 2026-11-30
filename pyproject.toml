@@ -1,13 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "pico-wifi-ota"
 version = "1.0.0"
 description = "Reusable MicroPython Wi-Fi Captive Portal + Safe Firestore OTA + Status UI kit for Pico W / Pico 2 W"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "mpy-cross>=1.23.0",
+]
+
+[project.scripts]
+pico-wifi-ota = "pico_wifi_ota_build:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pico_wifi_ota", "pico_wifi_ota_build"]
 
 [dependency-groups]
 dev = [
-    "mpy-cross>=1.23.0",
     "mpremote>=1.23.0",
     "micropython-rp2-stubs>=1.23.0",
 ]
