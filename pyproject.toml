@@ -1,0 +1,13 @@
+[project]
+name = "pico-wifi-ota"
+version = "1.0.0"
+description = "Reusable MicroPython Wi-Fi Captive Portal + Safe Firestore OTA + Status UI kit for Pico W / Pico 2 W"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mpy-cross>=1.23.0",
+    "mpremote>=1.23.0",
+    "micropython-rp2-stubs>=1.23.0",
+]

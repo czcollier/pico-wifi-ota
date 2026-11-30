@@ -24,15 +24,15 @@ Designed to be dropped into any Pico W / Pico 2 W project (MIDI controllers, doo
 ## Quick Start
 
 ### 1. Build & stage compiled `.mpy` binaries into a Pico project
+Uses [`uv`](https://docs.astral.sh/uv/) (local `.venv`, zero global Python installs) + [`just`](https://github.com/casey/just):
 ```bash
 # Compiles pico_wifi_ota/*.py -> dist/pico_wifi_ota/*.mpy via mpy-cross
 # and stages them into <target>/lib/pico_wifi_ota/ (+ boot.py):
-make stage TARGET=../spyder-fbv-bt/pico
-# (or ./install.sh ../spyder-fbv-bt/pico)
+just stage ../spyder-fbv-bt/pico
 ```
 In your consuming project, add `pico/lib/` and `pico/boot.py` to `.gitignore` so zero library source or binaries are duplicated in git—MicroPython automatically searches `/lib` on the Pico's `sys.path`!
 
-*(Alternatively, once pushed to GitHub, update `YOUR_GITHUB_USER` in `package.json` and install directly on a Pico via `import mip; mip.install("github:<user>/pico-wifi-ota")`.)*
+*(Alternatively, once pushed to GitHub, update `YOUR_GITHUB_USER` in `package.json` and install directly on a Pico via `mpremote mip install github:<user>/pico-wifi-ota`.)*
 
 ### 2. Wire into your `main.py`
 See [`examples/main.py`](examples/main.py):
