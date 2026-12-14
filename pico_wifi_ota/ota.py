@@ -118,7 +118,7 @@ class FirestoreOTA:
             poll_interval_ms=wifi_cfg.get("ota_poll_interval_ms", 15000),
         )
 
-    def poll(self, now, wlan):
+    def poll(self, now, wlan, on_update=None):
         """Check for a newer firmware version; verifies, stages, and reboots if found."""
         if not self.enabled or requests is None or self.url is None:
             return False
@@ -152,6 +152,12 @@ class FirestoreOTA:
             doc = None
             fields = None
             gc.collect()
+
+            if on_update is not None:
+                try:
+                    on_update()
+                except Exception:
+                    pass
 
             return self._apply_update(remote_ver, remote_sha, code)
         except Exception as exc:

@@ -87,11 +87,15 @@ class WifiManager:
         ap_ssid="Pico-Setup",
         connect_timeout_ms=15000,
         portal_timeout_ms=180000,
+        reconnect_interval_ms=30000,
+        portal_on_boot_fail=True,
     ):
         self.wifi_path = wifi_path
         self.ap_ssid = ap_ssid
         self.connect_timeout_ms = int(connect_timeout_ms)
         self.portal_timeout_ms = int(portal_timeout_ms)
+        self.reconnect_interval_ms = int(reconnect_interval_ms)
+        self.portal_on_boot_fail = bool(portal_on_boot_fail)
 
         self.config = self._load_config()
         self.wlan = network.WLAN(network.STA_IF)
@@ -102,6 +106,8 @@ class WifiManager:
         self.scanned_ssids = []
         self.state = "idle"  # idle | connecting | connected | portal | offline
         self._state_start_ms = time.ticks_ms()
+        self._last_reconnect_ms = self._state_start_ms
+        self._has_tried_portal = False
         self._pending_reboot_ms = 0
 
     def _load_config(self):
@@ -260,8 +266,41 @@ class WifiManager:
                 pass
             self.ap = None
         self.state = "offline"
+        self._last_reconnect_ms = time.ticks_ms()
         print("Wi-Fi: setup portal closed (running offline)")
         gc.collect()
+
+    def _connect_saved(self, now):
+        """Scan for visible saved networks and initiate a non-blocking STA connect."""
+        saved = self.config.get("networks", [])
+        if not saved:
+            self.state = "offline"
+            self._last_reconnect_ms = now
+            return False
+
+        self.scanned_ssids = self._scan_ssids()
+        target = self._pick_network(saved, self.scanned_ssids)
+        if target is None:
+            # Fallback to first saved network in case SSID is hidden
+            target = saved[0]
+
+        ssid = target.get("ssid", "")
+        pw = target.get("password", "")
+        if not ssid:
+            self.state = "offline"
+            self._last_reconnect_ms = now
+            return False
+
+        try:
+            self.wlan.disconnect()
+        except Exception:
+            pass
+
+        print("Wi-Fi: reconnecting to", ssid)
+        self.wlan.connect(ssid, pw)
+        self.state = "connecting"
+        self._state_start_ms = now
+        return True
 
     def poll(self, now):
         """Non-blocking tick; call from your main loop."""
@@ -272,10 +311,39 @@ class WifiManager:
         if self.state == "connecting":
             if self.wlan.isconnected():
                 self.state = "connected"
+                self._has_tried_portal = True
+                # Disable CYW43439 Wi-Fi power-save mode to prevent idle dropouts
+                try:
+                    self.wlan.config(pm=0xA11140)
+                except Exception:
+                    pass
                 print("Wi-Fi: connected! IP =", self.wlan.ifconfig()[0])
             elif time.ticks_diff(now, self._state_start_ms) >= self.connect_timeout_ms:
-                print("Wi-Fi: connect timed out - starting setup portal")
-                self._start_portal()
+                if not self._has_tried_portal and self.portal_on_boot_fail:
+                    self._has_tried_portal = True
+                    print("Wi-Fi: connect timed out - starting setup portal")
+                    self._start_portal()
+                else:
+                    try:
+                        self.wlan.disconnect()
+                    except Exception:
+                        pass
+                    self.state = "offline"
+                    self._last_reconnect_ms = now
+                    print("Wi-Fi: reconnect timed out - will retry in", self.reconnect_interval_ms // 1000, "s")
+
+        elif self.state == "connected":
+            if not self.wlan.isconnected():
+                print("Wi-Fi: connection lost - attempting reconnect...")
+                self._connect_saved(now)
+
+        elif self.state == "offline":
+            if (
+                self.reconnect_interval_ms > 0
+                and self.config.get("networks")
+                and time.ticks_diff(now, self._last_reconnect_ms) >= self.reconnect_interval_ms
+            ):
+                self._connect_saved(now)
 
         elif self.state == "portal":
             self._poll_dns()
